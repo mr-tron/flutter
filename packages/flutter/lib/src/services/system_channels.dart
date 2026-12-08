@@ -106,6 +106,10 @@ abstract final class SystemChannels {
   ///    argument, which must be a [Map], onto the system clipboard. See
   ///    [Clipboard.setData].
   ///
+  ///  * `Clipboard.setPrimarySelection` and `Clipboard.getPrimarySelection`:
+  ///    Linux equivalents of the clipboard methods for the PRIMARY selection,
+  ///    used for copying on selection and pasting with the middle mouse button.
+  ///
   ///  * `Clipboard.getData`: Returns the data that has the format specified in
   ///    the argument, a [String], from the system clipboard. The only format
   ///    currently supported is `text/plain` ([Clipboard.kTextPlain]). The

@@ -62,6 +62,9 @@ class _TextFieldSelectionGestureDetectorBuilder extends TextSelectionGestureDete
   final _TextFieldState _state;
 
   @override
+  bool get supportsMiddleClickPaste => !_state.widget.readOnly;
+
+  @override
   bool get onUserTapAlwaysCalled => _state.widget.onTapAlwaysCalled;
 
   @override

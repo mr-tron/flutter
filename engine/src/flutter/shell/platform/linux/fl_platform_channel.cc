@@ -13,6 +13,10 @@ static constexpr char kChannelName[] = "flutter/platform";
 static constexpr char kBadArgumentsError[] = "Bad Arguments";
 static constexpr char kGetClipboardDataMethod[] = "Clipboard.getData";
 static constexpr char kSetClipboardDataMethod[] = "Clipboard.setData";
+static constexpr char kGetPrimarySelectionMethod[] =
+    "Clipboard.getPrimarySelection";
+static constexpr char kSetPrimarySelectionMethod[] =
+    "Clipboard.setPrimarySelection";
 static constexpr char kClipboardHasStringsMethod[] = "Clipboard.hasStrings";
 static constexpr char kExitApplicationMethod[] = "System.exitApplication";
 static constexpr char kRequestAppExitMethod[] = "System.requestAppExit";
@@ -46,7 +50,8 @@ struct _FlPlatformChannel {
 G_DEFINE_TYPE(FlPlatformChannel, fl_platform_channel, G_TYPE_OBJECT)
 
 static FlMethodResponse* clipboard_set_data(FlPlatformChannel* self,
-                                            FlMethodCall* method_call) {
+                                            FlMethodCall* method_call,
+                                            bool primary) {
   FlValue* args = fl_method_call_get_args(method_call);
 
   if (fl_value_get_type(args) != FL_VALUE_TYPE_MAP) {
@@ -62,11 +67,13 @@ static FlMethodResponse* clipboard_set_data(FlPlatformChannel* self,
   }
   const gchar* text = fl_value_get_string(text_value);
 
-  return self->vtable->clipboard_set_data(method_call, text, self->user_data);
+  return self->vtable->clipboard_set_data(method_call, text, primary,
+                                          self->user_data);
 }
 
 static FlMethodResponse* clipboard_get_data(FlPlatformChannel* self,
-                                            FlMethodCall* method_call) {
+                                            FlMethodCall* method_call,
+                                            bool primary) {
   FlValue* args = fl_method_call_get_args(method_call);
 
   if (fl_value_get_type(args) != FL_VALUE_TYPE_STRING) {
@@ -75,7 +82,8 @@ static FlMethodResponse* clipboard_get_data(FlPlatformChannel* self,
   }
   const gchar* format = fl_value_get_string(args);
 
-  return self->vtable->clipboard_get_data(method_call, format, self->user_data);
+  return self->vtable->clipboard_get_data(method_call, format, primary,
+                                          self->user_data);
 }
 
 static FlMethodResponse* clipboard_has_strings(FlPlatformChannel* self,
@@ -180,9 +188,13 @@ static void method_call_cb(FlMethodChannel* channel,
 
   g_autoptr(FlMethodResponse) response = nullptr;
   if (strcmp(method, kSetClipboardDataMethod) == 0) {
-    response = clipboard_set_data(self, method_call);
+    response = clipboard_set_data(self, method_call, false);
+  } else if (strcmp(method, kSetPrimarySelectionMethod) == 0) {
+    response = clipboard_set_data(self, method_call, true);
   } else if (strcmp(method, kGetClipboardDataMethod) == 0) {
-    response = clipboard_get_data(self, method_call);
+    response = clipboard_get_data(self, method_call, false);
+  } else if (strcmp(method, kGetPrimarySelectionMethod) == 0) {
+    response = clipboard_get_data(self, method_call, true);
   } else if (strcmp(method, kClipboardHasStringsMethod) == 0) {
     response = clipboard_has_strings(self, method_call);
   } else if (strcmp(method, kExitApplicationMethod) == 0) {

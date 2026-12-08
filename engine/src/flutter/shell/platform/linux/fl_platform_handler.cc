@@ -54,9 +54,10 @@ static void clipboard_text_has_strings_cb(GtkClipboard* clipboard,
 // Called when Flutter wants to copy to the clipboard.
 static FlMethodResponse* clipboard_set_data(FlMethodCall* method_call,
                                             const gchar* text,
+                                            bool primary,
                                             gpointer user_data) {
-  GtkClipboard* clipboard =
-      gtk_clipboard_get_default(gdk_display_get_default());
+  GtkClipboard* clipboard = gtk_clipboard_get(
+      primary ? GDK_SELECTION_PRIMARY : GDK_SELECTION_CLIPBOARD);
   gtk_clipboard_set_text(clipboard, text, -1);
 
   return FL_METHOD_RESPONSE(fl_method_success_response_new(nullptr));
@@ -65,6 +66,7 @@ static FlMethodResponse* clipboard_set_data(FlMethodCall* method_call,
 // Called when Flutter wants to paste from the clipboard.
 static FlMethodResponse* clipboard_get_data(FlMethodCall* method_call,
                                             const gchar* format,
+                                            bool primary,
                                             gpointer user_data) {
   if (strcmp(format, kTextPlainFormat) != 0) {
     return FL_METHOD_RESPONSE(fl_method_error_response_new(
@@ -72,8 +74,16 @@ static FlMethodResponse* clipboard_get_data(FlMethodCall* method_call,
         nullptr));
   }
 
-  GtkClipboard* clipboard =
-      gtk_clipboard_get_default(gdk_display_get_default());
+  if (primary) {
+    gboolean enabled = TRUE;
+    g_object_get(gtk_settings_get_default(), "gtk-enable-primary-paste",
+                 &enabled, nullptr);
+    if (!enabled) {
+      return FL_METHOD_RESPONSE(fl_method_success_response_new(nullptr));
+    }
+  }
+  GtkClipboard* clipboard = gtk_clipboard_get(
+      primary ? GDK_SELECTION_PRIMARY : GDK_SELECTION_CLIPBOARD);
   gtk_clipboard_request_text(clipboard, clipboard_text_cb,
                              g_object_ref(method_call));
 

@@ -20,6 +20,7 @@ import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:vector_math/vector_math_64.dart';
 
+import '../services/primary_selection.dart';
 import 'actions.dart';
 import 'basic.dart';
 import 'context_menu_button_item.dart';
@@ -1000,13 +1001,16 @@ class SelectableRegionState extends State<SelectableRegion>
   }
 
   void _updateSelectedContentIfNeeded() {
-    if (widget.onSelectionChanged == null) {
+    if (widget.onSelectionChanged == null && !PrimarySelection.supported) {
       return;
     }
     final SelectedContent? content = _selectable?.getSelectedContent();
     if (_lastSelectedContent?.plainText != content?.plainText) {
       _lastSelectedContent = content;
-      widget.onSelectionChanged!.call(_lastSelectedContent);
+      if (PrimarySelection.supported && content != null && content.plainText.isNotEmpty) {
+        unawaited(PrimarySelection.setText(content.plainText));
+      }
+      widget.onSelectionChanged?.call(content);
     }
   }
 

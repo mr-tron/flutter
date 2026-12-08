@@ -1056,7 +1056,9 @@ void main() {
     tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, (
       MethodCall methodCall,
     ) async {
-      log.add(methodCall);
+      if (methodCall.method == 'HapticFeedback.vibrate') {
+        log.add(methodCall);
+      }
       return null;
     });
     addTearDown(() {

@@ -109,6 +109,9 @@ class _CupertinoTextFieldSelectionGestureDetectorBuilder
   final _CupertinoTextFieldState _state;
 
   @override
+  bool get supportsMiddleClickPaste => !_state.widget.readOnly && _state.widget.enabled;
+
+  @override
   void onSingleTapUp(TapDragUpDetails details) {
     // Because TextSelectionGestureDetector listens to taps that happen on
     // widgets in front of it, tapping the clear button will also trigger

@@ -36,9 +36,11 @@ G_DECLARE_FINAL_TYPE(FlPlatformChannel,
 typedef struct {
   FlMethodResponse* (*clipboard_set_data)(FlMethodCall* method_call,
                                           const gchar* text,
+                                          bool primary,
                                           gpointer user_data);
   FlMethodResponse* (*clipboard_get_data)(FlMethodCall* method_call,
                                           const gchar* format,
+                                          bool primary,
                                           gpointer user_data);
   FlMethodResponse* (*clipboard_has_strings)(FlMethodCall* method_call,
                                              gpointer user_data);

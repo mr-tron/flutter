@@ -25,6 +25,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 
+import '../services/primary_selection.dart';
 import 'actions.dart';
 import 'app_lifecycle_listener.dart';
 import 'autofill.dart';
@@ -2907,20 +2908,38 @@ class EditableTextState extends State<EditableText>
     _pasteText(cause, data.text!);
   }
 
-  void _pasteText(SelectionChangedCause cause, String text) {
-    if (!_allowPaste) {
+  /// Inserts the Linux PRIMARY selection at [position] after a middle click.
+  Future<void> pastePrimarySelectionAt(TextPosition position) async {
+    if (!PrimarySelection.supported || widget.readOnly || !widget.selectionEnabled) {
+      return;
+    }
+    final TextEditingValue value = textEditingValue;
+    final FocusNode? focusAtClick = primaryFocus;
+    final String? text = await PrimarySelection.getText();
+    if (!mounted ||
+        text == null ||
+        text.isEmpty ||
+        !widget.selectionEnabled ||
+        widget.readOnly ||
+        primaryFocus != focusAtClick ||
+        textEditingValue != value) {
+      return;
+    }
+    requestKeyboard();
+    _pasteText(SelectionChangedCause.tap, text, range: TextRange.collapsed(position.offset));
+  }
+
+  void _pasteText(SelectionChangedCause cause, String text, {TextRange? range}) {
+    final TextRange replacement = range ?? textEditingValue.selection;
+    if (widget.readOnly || !replacement.isValid) {
       return;
     }
 
-    // After the paste, the cursor should be collapsed and located after the
-    // pasted content.
-    final TextSelection selection = textEditingValue.selection;
-    final int lastSelectionIndex = math.max(selection.baseOffset, selection.extentOffset);
     final TextEditingValue collapsedTextEditingValue = textEditingValue.copyWith(
-      selection: TextSelection.collapsed(offset: lastSelectionIndex),
+      selection: TextSelection.collapsed(offset: replacement.end),
     );
 
-    userUpdateTextEditingValue(collapsedTextEditingValue.replaced(selection, text), cause);
+    userUpdateTextEditingValue(collapsedTextEditingValue.replaced(replacement, text), cause);
     if (cause == SelectionChangedCause.toolbar) {
       // Schedule a call to bringIntoView() after renderEditable updates.
       SchedulerBinding.instance.addPostFrameCallback((_) {
@@ -4564,6 +4583,13 @@ class EditableTextState extends State<EditableText>
     }
 
     widget.controller.selection = selection;
+    if (PrimarySelection.supported &&
+        cause != null &&
+        !widget.obscureText &&
+        selection.isValid &&
+        !selection.isCollapsed) {
+      unawaited(PrimarySelection.setText(selection.textInside(text)));
+    }
 
     // This will show the keyboard for all selection changes on the
     // EditableText except for those triggered by a keyboard input.

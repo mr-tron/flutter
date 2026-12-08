@@ -16,6 +16,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 
+import '../services/primary_selection.dart';
 import 'basic.dart';
 import 'binding.dart';
 import 'constants.dart';
@@ -2903,6 +2904,20 @@ class TextSelectionGestureDetectorBuilder {
     _onSingleLongTapEndOrCancel();
   }
 
+  /// Whether this builder handles middle-click paste for an editable field.
+  @protected
+  bool get supportsMiddleClickPaste => false;
+
+  void _onTertiaryTapUp(TapUpDetails details) {
+    if (details.kind == PointerDeviceKind.mouse) {
+      unawaited(
+        editableText.pastePrimarySelectionAt(
+          renderEditable.getPositionForPoint(details.globalPosition),
+        ),
+      );
+    }
+  }
+
   /// Handler for [TextSelectionGestureDetector.onSecondaryTap].
   ///
   /// By default, selects the word if possible and shows the toolbar.
@@ -3420,6 +3435,10 @@ class TextSelectionGestureDetectorBuilder {
       onTapDown: onTapDown,
       onForcePressStart: delegate.forcePressEnabled ? onForcePressStart : null,
       onForcePressEnd: delegate.forcePressEnabled ? onForcePressEnd : null,
+      onTertiaryTapUp:
+          PrimarySelection.supported && delegate.selectionEnabled && supportsMiddleClickPaste
+          ? _onTertiaryTapUp
+          : null,
       onSecondaryTap: onSecondaryTap,
       onSecondaryTapDown: onSecondaryTapDown,
       onSingleTapUp: onSingleTapUp,
@@ -3464,6 +3483,7 @@ class TextSelectionGestureDetector extends StatefulWidget {
     this.onTapDown,
     this.onForcePressStart,
     this.onForcePressEnd,
+    this.onTertiaryTapUp,
     this.onSecondaryTap,
     this.onSecondaryTapDown,
     this.onSingleTapUp,
@@ -3509,6 +3529,9 @@ class TextSelectionGestureDetector extends StatefulWidget {
   /// Called when a pointer that had previously triggered [onForcePressStart] is
   /// lifted off the screen.
   final GestureForcePressEndCallback? onForcePressEnd;
+
+  /// Called when the tertiary mouse button is released after a tap.
+  final GestureTapUpCallback? onTertiaryTapUp;
 
   /// Called for a tap event with the secondary mouse button.
   final GestureTapCallback? onSecondaryTap;
@@ -3703,6 +3726,7 @@ class _TextSelectionGestureDetectorState extends State<TextSelectionGestureDetec
       () => TapGestureRecognizer(debugOwner: this),
       (TapGestureRecognizer instance) {
         instance
+          ..onTertiaryTapUp = widget.onTertiaryTapUp
           ..onSecondaryTap = widget.onSecondaryTap
           ..onSecondaryTapDown = widget.onSecondaryTapDown;
       },
